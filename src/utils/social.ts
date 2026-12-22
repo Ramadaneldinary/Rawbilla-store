@@ -60,7 +60,7 @@ export function getShareUrl(item: MenuItem, siteUrl: string, settings: StoreSett
   
   // Create a deep link by attaching the product parameter
   // Add a unique version parameter to force WhatsApp to fetch the new image/preview
-  const cacheBuster = `v=${Math.floor(Date.now() / 1000000)}`;
+  const cacheBuster = String(Math.floor(Date.now() / 1000000));
   
   let productShareUrl = siteUrl;
   try {
@@ -70,7 +70,7 @@ export function getShareUrl(item: MenuItem, siteUrl: string, settings: StoreSett
     productShareUrl = urlObj.toString();
   } catch (e) {
     const separator = siteUrl.includes('?') ? '&' : '?';
-    productShareUrl = `${siteUrl}${separator}product=${item.id}&v=${cacheBuster}`;
+    productShareUrl = `${siteUrl}${separator}product=${encodeURIComponent(item.id)}&v=${cacheBuster}`;
   }
   
   msg += `شاهد الصنف واطلب الآن:\n${productShareUrl}\n\n`;

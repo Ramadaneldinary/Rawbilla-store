@@ -25,34 +25,56 @@ export default async function handler(req, res) {
       const supabaseKey = process.env.VITE_SUPABASE_ANON_KEY;
       
       if (supabaseUrl && supabaseKey) {
-        const productRes = await fetch(`${supabaseUrl}/rest/v1/menu_items?id=eq.${product}&select=name,description,images`, {
-          headers: {
-            'apikey': supabaseKey,
-            'Authorization': `Bearer ${supabaseKey}`
+        const productRes = await fetch(
+          `${supabaseUrl}/rest/v1/menu_items?id=eq.${encodeURIComponent(product)}&select=name,description,images`,
+          {
+            headers: {
+              'apikey': supabaseKey,
+              'Authorization': `Bearer ${supabaseKey}`
+            }
           }
-        });
-        
-        const products = await productRes.json();
-        if (products && products.length > 0) {
-          const item = products[0];
-          
-          let appLogoUrl = `${protocol}://${host}/logo.png`;
+        );
 
-          const safeTitle = (item.name || '').replace(/"/g, '&quot;');
-          const safeDesc = (item.description || '').replace(/"/g, '&quot;');
-          const safeImg = appLogoUrl;
+        if (productRes.ok) {
+          const products = await productRes.json();
+          if (Array.isArray(products) && products.length > 0) {
+            const item = products[0];
+            const escapeHtml = (val) =>
+              String(val || '')
+                .replace(/&/g, '&amp;')
+                .replace(/"/g, '&quot;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
 
-          html = html.replace(/<meta property="og:title" content="[^"]*" \/>/g, `<meta property="og:title" content="${safeTitle}" />`);
-          html = html.replace(/<meta property="og:description" content="[^"]*" \/>/g, `<meta property="og:description" content="${safeDesc}" />`);
-          html = html.replace(/<meta property="og:image" content="[^"]*" \/>/g, `<meta property="og:image" content="${safeImg}" />`);
-          html = html.replace(/<title>.*<\/title>/, `<title>${safeTitle} | Rawbilla Store</title>`);
-          
-          html = html.replace('</head>', `
+            const ogImageUrl = `${protocol}://${host}/og-image.jpg`;
+            const pageUrl = `${protocol}://${host}/?product=${encodeURIComponent(product)}`;
+
+            const safeTitle = escapeHtml(item.name);
+            const safeDesc = escapeHtml(item.description);
+            const safeImg = escapeHtml(ogImageUrl);
+            const safeUrl = escapeHtml(pageUrl);
+
+            html = html.replace(/<meta property="og:title" content="[^"]*"\s*\/?>/g, `<meta property="og:title" content="${safeTitle}" />`);
+            html = html.replace(/<meta property="og:description" content="[^"]*"\s*\/?>/g, `<meta property="og:description" content="${safeDesc}" />`);
+            html = html.replace(/<meta property="og:url" content="[^"]*"\s*\/?>/g, `<meta property="og:url" content="${safeUrl}" />`);
+            html = html.replace(/<meta property="og:image" content="[^"]*"\s*\/?>/g, `<meta property="og:image" content="${safeImg}" />`);
+            html = html.replace(/<meta property="og:image:secure_url" content="[^"]*"\s*\/?>/g, `<meta property="og:image:secure_url" content="${safeImg}" />`);
+            html = html.replace(/<meta property="og:image:alt" content="[^"]*"\s*\/?>/g, `<meta property="og:image:alt" content="${safeTitle}" />`);
+            html = html.replace(/<title>[^<]*<\/title>/, `<title>${safeTitle} | Rawbilla Store</title>`);
+
+            if (html.includes('<meta name="twitter:card"')) {
+              html = html.replace(/<meta name="twitter:title" content="[^"]*"\s*\/?>/g, `<meta name="twitter:title" content="${safeTitle}" />`);
+              html = html.replace(/<meta name="twitter:description" content="[^"]*"\s*\/?>/g, `<meta name="twitter:description" content="${safeDesc}" />`);
+              html = html.replace(/<meta name="twitter:image" content="[^"]*"\s*\/?>/g, `<meta name="twitter:image" content="${safeImg}" />`);
+            } else {
+              html = html.replace('</head>', `
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="${safeTitle}" />
     <meta name="twitter:description" content="${safeDesc}" />
     <meta name="twitter:image" content="${safeImg}" />
   </head>`);
+            }
+          }
         }
       }
     } catch (e) {

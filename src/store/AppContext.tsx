@@ -340,12 +340,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
             }));
 
             // Sort items by custom order if it exists
-            const itemOrder = settingsRes.data?.featured?.itemOrder || [];
+            const itemOrder: string[] = settingsRes.data?.featured?.itemOrder || [];
             if (itemOrder.length > 0) {
-              const orderMap = new Map(itemOrder.map((id, index) => [id, index]));
+              const orderMap = new Map<string, number>(itemOrder.map((id, index) => [id, index]));
               loadedItems.sort((a, b) => {
-                const aIndex = orderMap.has(a.id) ? orderMap.get(a.id)! : 9999;
-                const bIndex = orderMap.has(b.id) ? orderMap.get(b.id)! : 9999;
+                const aIndex = orderMap.get(a.id) ?? 9999;
+                const bIndex = orderMap.get(b.id) ?? 9999;
                 return aIndex - bIndex;
               });
             }
